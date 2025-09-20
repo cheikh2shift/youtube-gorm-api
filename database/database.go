@@ -23,5 +23,5 @@ func Connect() {
 	fmt.Println("Database connection successfully opened!")
 
 	// Auto-migrate the database tables
-	DB.AutoMigrate(&models.User{}, &models.Post{})
+	DB.AutoMigrate(&models.User{}, &models.Post{}, &models.Subscription{})
 }

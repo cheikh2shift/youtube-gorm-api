@@ -7,4 +7,5 @@ type Post struct {
 	Title   string `json:"title"`
 	Content string `json:"content"`
 	UserID  uint   `json:"user_id"`
+	User    User   `gorm:"foreignKey:UserID" json:"-"` // Add this line to define the relationship
 }
