@@ -14,7 +14,10 @@ import (
 
 const (
 	defaultPageSize = 10
-	maxPageSize     = 50
+)
+
+var (
+	maxPageSize = 50
 )
 
 // NewsFeedPost is a DTO for displaying a post along with the poster's name.
@@ -59,10 +62,7 @@ func GetNewsFeed(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 
-	if len(subscribedUserIDs) == 0 {
-		json.NewEncoder(w).Encode([]NewsFeedPost{}) // Return empty array of DTO
-		return
-	}
+	subscribedUserIDs = append(subscribedUserIDs, subscriberID) // Include own posts
 
 	var rawPosts []models.Post
 	// Fetch posts from these subscribed users, ordered by creation date, with pagination

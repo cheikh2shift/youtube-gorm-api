@@ -1,0 +1,592 @@
+openapi: 3.0.0
+info:
+  title: Social Media REST API
+  description: A RESTful API for a simple social media platform with user authentication, post management, subscriptions, a news feed, and user search.
+  version: 1.0.0
+servers:
+  - url: https://e13ad2782da3.ngrok-free.app 
+    description: Local development server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Authentication
+    description: User registration and login
+  - name: Users
+    description: User information and profiles
+  - name: Posts
+    description: User post management
+  - name: Subscriptions
+    description: Managing user subscriptions (following/unfollowing)
+  - name: News Feed
+    description: Personalized news feed from subscribed users
+  - name: Search
+    description: Searching for other users
+
+paths:
+  /signup:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: User created successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /login:
+    post:
+      tags:
+        - Authentication
+      summary: Log in and get a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Logged in successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /users:
+    get:
+      tags:
+        - Users
+      summary: List all users with their posts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ngrok-skip-browser-warning
+          in: header
+          required: false
+          schema:
+            type: string
+          description: A standard Ngrok header to skip the browser warning page. Set to "any-value".
+      responses:
+        '200':
+          description: A list of users with their posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserWithPosts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /users/{id}:
+    get:
+      tags:
+        - Users
+      summary: Get a single user by ID with their posts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: The user's ID
+        - name: ngrok-skip-browser-warning
+          in: header
+          required: false
+          schema:
+            type: string
+          description: A standard Ngrok header to skip the browser warning page. Set to "any-value".
+      responses:
+        '200':
+          description: A single user object with their posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserWithPosts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /posts:
+    post:
+      tags:
+        - Posts
+      summary: Add a new post
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostRequest'
+      responses:
+        '201':
+          description: Post created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Post created successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /sub:
+    post:
+      tags:
+        - Subscriptions
+      summary: Subscribe to another user
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_user_id:
+                  type: integer
+                  format: int64
+                  example: 2
+      responses:
+        '200':
+          description: Subscription created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Subscription created successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    get:
+      tags:
+        - Subscriptions
+      summary: List all users the authenticated user is subscribed to
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ngrok-skip-browser-warning
+          in: header
+          required: false
+          schema:
+            type: string
+          description: A standard Ngrok header to skip the browser warning page. Set to "any-value".
+      responses:
+        '200':
+          description: A list of subscribed users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubscribedUserInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+
+  /sub/{id}:
+    delete:
+      tags:
+        - Subscriptions
+      summary: Unsubscribe from a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: The ID of the user to unsubscribe from
+      responses:
+        '200':
+          description: Subscription deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Subscription deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /search/users:
+    get:
+      tags:
+        - Search
+      summary: Search for users by name or email
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The search query (name or email)
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            example: 1
+          description: The page number for pagination (defaults to 1)
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            example: 10
+          description: The number of results per page (defaults to 10, max 50)
+        - name: ngrok-skip-browser-warning
+          in: header
+          required: false
+          schema:
+            type: string
+          description: A standard Ngrok header to skip the browser warning page. Set to "any-value".
+      responses:
+        '200':
+          description: A list of users matching the search criteria
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSearchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /newsfeed:
+    get:
+      tags:
+        - News Feed
+      summary: Get posts from subscribed users
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            example: 1
+          description: The page number for pagination (defaults to 1)
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            example: 10
+          description: The number of posts per page (defaults to 10, max 50)
+        - name: ngrok-skip-browser-warning
+          in: header
+          required: false
+          schema:
+            type: string
+          description: A standard Ngrok header to skip the browser warning page. Set to "any-value".
+      responses:
+        '200':
+          description: A list of posts from subscribed users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NewsFeedPost'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  
+  schemas:
+    SignUpRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Jane Doe
+        email:
+          type: string
+          format: email
+          example: jane.doe@example.com
+        password:
+          type: string
+          format: password
+          example: aStrongPassw0rd!
+      required:
+        - name
+        - email
+        - password
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: jane.doe@example.com
+        password:
+          type: string
+          format: password
+          example: aStrongPassw0rd!
+      required:
+        - email
+        - password
+
+    UserWithPosts:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Jane Doe
+        email:
+          type: string
+          format: email
+          example: jane.doe@example.com
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+      required:
+        - id
+        - name
+        - email
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        title:
+          type: string
+          example: My First Post
+        content:
+          type: string
+          example: This is the content of my first post.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - content
+
+    PostRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          example: My First Post
+        content:
+          type: string
+          example: This is the content of my first post.
+      required:
+        - title
+        - content
+
+    SubscribedUserInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 2
+        name:
+          type: string
+          example: John Smith
+        email:
+          type: string
+          format: email
+          example: john.smith@example.com
+      required:
+        - id
+        - name
+        - email
+
+    UserSearchResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 2
+        name:
+          type: string
+          example: John Smith
+        email:
+          type: string
+          format: email
+          example: john.smith@example.com
+        is_following:
+          type: boolean
+          example: true
+      required:
+        - id
+        - name
+        - email
+        - is_following
+
+    NewsFeedPost:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 12
+        title:
+          type: string
+          example: My latest thought
+        content:
+          type: string
+          example: I'm enjoying this API development.
+        created_at:
+          type: string
+          format: date-time
+        poster:
+          type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+              example: 5
+            name:
+              type: string
+              example: Bob Johnson
+      required:
+        - id
+        - title
+        - content
+        - created_at
+        - poster
+        - poster.id
+        - poster.name
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "Invalid request body"
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "Unauthorized"
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "Subscription not found"
+    InternalServerError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "Failed to create user"
